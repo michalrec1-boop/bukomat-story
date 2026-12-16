@@ -102,10 +102,13 @@ def post_fb(konto, typ, plik):
         opis_plik = os.path.join("posty", plik[:10] + "-" + typ + ".txt")
     opis = opis_fb(open(opis_plik, encoding="utf-8").read().strip())
     if SPRAWDZ:
-        q = urllib.parse.urlencode({"fields": "name,tasks", "access_token": token})
-        with urllib.request.urlopen(f"{GRAPH}/{strona}?{q}", timeout=60) as r:
-            s = json.load(r)
-        return f"PRÓBA-FB strona {s.get('name')} uprawnienia {s.get('tasks')}"
+        q = urllib.parse.urlencode({"fields": "name", "access_token": token})
+        try:
+            with urllib.request.urlopen(f"{GRAPH}/{strona}?{q}", timeout=60) as r:
+                s = json.load(r)
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(e.read().decode(errors="replace")) from None
+        return f"PRÓBA-FB strona {s.get('name')}"
     if typ == "reels":
         return api(f"/{strona}/videos", file_url=RAWP + urllib.parse.quote(plik),
                    description=opis, access_token=token)["id"]
