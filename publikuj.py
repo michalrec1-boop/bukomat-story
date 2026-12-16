@@ -18,6 +18,7 @@ KONTA = {
     "bukomat": (os.environ.get("IG_BUKOMAT"), os.environ.get("TOKEN_BUKOMAT")),
     "mrs": (os.environ.get("IG_MRS"), os.environ.get("TOKEN_MRS")),
 }
+FB = {"bukomat": os.environ.get("FB_BUKOMAT"), "mrs": os.environ.get("FB_MRS")}
 LOG = "opublikowane.txt"
 OKNO = timedelta(hours=6)  # starsze zaległe story pomijamy
 
@@ -80,6 +81,41 @@ def post(konto, typ, plik):
     return api(f"/{ig}/media_publish", creation_id=cid, access_token=token)["id"]
 
 
+def opis_fb(opis):
+    """Na FB: link zamiast „link w bio” i 4 hashtagi."""
+    linie = opis.splitlines()
+    tagi = [l for l in linie if l.startswith("#")]
+    tekst = "\n".join(l for l in linie if not l.startswith("#")).strip()
+    tekst = tekst.replace("Demo 1 klik – link w bio.", "Demo 1 klik: https://bukomat.com/demo/")
+    if tagi:
+        tekst += "\n\n" + " ".join(tagi[0].split()[:4])
+    return tekst
+
+
+def post_fb(konto, typ, plik):
+    """Ten sam post na stronie na Facebooku (wideo albo kilka zdjęć w jednym poście)."""
+    strona, token = FB.get(konto), KONTA[konto][1]
+    if not strona:
+        raise RuntimeError(f"brak FB_{konto.upper()}")
+    opis_plik = os.path.join("posty", os.path.splitext(plik)[0] + ".txt")
+    if not os.path.exists(opis_plik):
+        opis_plik = os.path.join("posty", plik[:10] + "-" + typ + ".txt")
+    opis = opis_fb(open(opis_plik, encoding="utf-8").read().strip())
+    if SPRAWDZ:
+        return "PRÓBA-FB (bez wysyłki): " + opis[:40].replace("\n", " ") + "…"
+    if typ == "reels":
+        return api(f"/{strona}/videos", file_url=RAWP + urllib.parse.quote(plik),
+                   description=opis, access_token=token)["id"]
+    zdj = sorted((f for f in os.listdir(os.path.join("posty", plik)) if f.lower().endswith(".jpg")),
+                 key=lambda f: int(os.path.splitext(f)[0]))
+    ids = [api(f"/{strona}/photos", url=RAWP + urllib.parse.quote(f"{plik}/{z}"),
+               published="false", access_token=token)["id"] for z in zdj]
+    params = {"message": opis, "access_token": token}
+    for i, x in enumerate(ids):
+        params[f"attached_media[{i}]"] = json.dumps({"media_fbid": x})
+    return api(f"/{strona}/feed", **params)["id"]
+
+
 def publikuj(konto, plik):
     ig, token = KONTA[konto]
     if not ig or not token:
@@ -130,7 +166,10 @@ def main():
                     if klucz in zrobione:
                         continue
                     try:
-                        pid = post(konto, w["typ"], w["plik"])
+                        if konto.startswith("fb-"):
+                            pid = post_fb(konto[3:], w["typ"], w["plik"])
+                        else:
+                            pid = post(konto, w["typ"], w["plik"])
                         print("OK", klucz, pid)
                         if not SPRAWDZ:
                             with open(LOG, "a", encoding="utf-8") as lg:

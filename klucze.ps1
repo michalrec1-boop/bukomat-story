@@ -30,6 +30,7 @@ foreach ($s in $strony) {
   if (-not $n) { Write-Host "Pomijam @$($ig.username) ($($s.name))"; continue }
   & $gh secret set "IG_$n" --repo $repo --body $ig.id
   & $gh secret set "TOKEN_$n" --repo $repo --body $s.access_token
+  & $gh secret set "FB_$n" --repo $repo --body $s.id
   Write-Host "Zapisano klucze dla @$($ig.username)" -ForegroundColor Green
   $ok++
 }

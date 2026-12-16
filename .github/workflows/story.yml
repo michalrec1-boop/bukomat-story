@@ -22,6 +22,8 @@ jobs:
           TOKEN_BUKOMAT: ${{ secrets.TOKEN_BUKOMAT }}
           IG_MRS: ${{ secrets.IG_MRS }}
           TOKEN_MRS: ${{ secrets.TOKEN_MRS }}
+          FB_BUKOMAT: ${{ secrets.FB_BUKOMAT }}
+          FB_MRS: ${{ secrets.FB_MRS }}
           SPRAWDZ: ${{ inputs.sprawdz && '1' || '0' }}
         run: python publikuj.py
       - name: Zapisz, co opublikowano
