@@ -1,0 +1,27 @@
+name: Story na Instagram
+on:
+  schedule:
+    - cron: "2 6-19 * * *"   # co godzinę 7:02–20:02 czasu polskiego (zimą)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: story
+jobs:
+  publikuj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publikuj zaplanowane story
+        env:
+          IG_BUKOMAT: ${{ secrets.IG_BUKOMAT }}
+          TOKEN_BUKOMAT: ${{ secrets.TOKEN_BUKOMAT }}
+          IG_MRS: ${{ secrets.IG_MRS }}
+          TOKEN_MRS: ${{ secrets.TOKEN_MRS }}
+        run: python publikuj.py
+      - name: Zapisz, co opublikowano
+        if: always()
+        run: |
+          git config user.name "story-automat"
+          git config user.email "story-automat@users.noreply.github.com"
+          git add opublikowane.txt 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Opublikowane story" && git push)
