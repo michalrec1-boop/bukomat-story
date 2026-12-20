@@ -6,3 +6,5 @@ POST_2026-12-18_18:00_2026-12-18-karuzela_bukomat
 POST_2026-12-18_18:00_2026-12-18-karuzela_fb-bukomat
 2026-12-19_09:05_2026-12-19-zab-2-mail.png_bukomat
 2026-12-20_09:05_2026-12-20-zab-3-plik.png_bukomat
+POST_2026-12-20_18:00_2026-12-20-karuzela_bukomat
+POST_2026-12-20_18:00_2026-12-20-karuzela_fb-bukomat
