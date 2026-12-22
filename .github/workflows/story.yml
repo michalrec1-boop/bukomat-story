@@ -8,6 +8,10 @@ on:
         description: "Próba postów (nic nie publikuje)"
         type: boolean
         default: false
+      od:
+        description: "Próba tylko od daty RRRR-MM-DD (puste = wszystkie)"
+        type: string
+        default: ""
 permissions:
   contents: write
 concurrency: story
@@ -25,6 +29,7 @@ jobs:
           TOKEN_MRS: ${{ secrets.TOKEN_MRS }}
           FB_BUKOMAT: ${{ secrets.FB_BUKOMAT }}
           FB_MRS: ${{ secrets.FB_MRS }}
+          OD: ${{ inputs.od }}
           SPRAWDZ: ${{ inputs.sprawdz && '1' || '0' }}
         run: python publikuj.py
       - name: Zapisz, co opublikowano

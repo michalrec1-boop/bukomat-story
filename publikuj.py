@@ -13,6 +13,7 @@ GRAPH = "https://graph.facebook.com/" + os.environ.get("GRAPH_VER", "v23.0")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/story/"
 RAWP = f"https://raw.githubusercontent.com/{REPO}/main/posty/"
+OD = os.environ.get("OD") or ""  # próba tylko od tej daty (RRRR-MM-DD)
 SPRAWDZ = os.environ.get("SPRAWDZ") == "1"  # próba: tworzy kontenery postów, nic nie publikuje
 KONTA = {
     "bukomat": (os.environ.get("IG_BUKOMAT"), os.environ.get("TOKEN_BUKOMAT")),
@@ -35,8 +36,11 @@ def api(path, **params):
 
 def status(cid, token):
     q = urllib.parse.urlencode({"fields": "status_code", "access_token": token})
-    with urllib.request.urlopen(f"{GRAPH}/{cid}?{q}", timeout=60) as r:
-        return json.load(r).get("status_code")
+    try:
+        with urllib.request.urlopen(f"{GRAPH}/{cid}?{q}", timeout=60) as r:
+            return json.load(r).get("status_code")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(e.read().decode(errors="replace")) from None
 
 
 def czekaj(cid, token, plik, prob=60, co=5):
@@ -196,7 +200,7 @@ def main():
                 kiedy = datetime.strptime(w["data"] + " " + w["godzina"], "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Warsaw"))
                 if not SPRAWDZ and not (kiedy <= teraz < kiedy + OKNO):
                     continue
-                if SPRAWDZ and kiedy < teraz:
+                if SPRAWDZ and (kiedy < teraz or w["data"] < OD):
                     continue
                 for konto in w["konta"].split("+"):
                     klucz = f"POST_{w['data']}_{w['godzina']}_{w['plik']}_{konto}"
