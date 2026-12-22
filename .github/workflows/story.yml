@@ -1,7 +1,7 @@
 name: Story na Instagram
 on:
   schedule:
-    - cron: "2 6-19 * * *"   # co godzinę 7:02–20:02 czasu polskiego (zimą)
+    - cron: "7,27,47 3-19 * * *"   # co 20 min; GitHub i tak pomija większość, a uruchomienie czeka na godzinę wpisu
   workflow_dispatch:
     inputs:
       sprawdz:
@@ -14,6 +14,7 @@ concurrency: story
 jobs:
   publikuj:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: Publikuj zaplanowane story

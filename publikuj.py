@@ -20,7 +20,8 @@ KONTA = {
 }
 FB = {"bukomat": os.environ.get("FB_BUKOMAT"), "mrs": os.environ.get("FB_MRS")}
 LOG = "opublikowane.txt"
-OKNO = timedelta(hours=6)  # starsze zaległe story pomijamy
+CZEKAJ = timedelta(hours=5)  # GitHub odpala rzadko: uruchomienie czeka na wpis z najbliższych 5 h
+OKNO = timedelta(hours=12)  # starsze zaległe story pomijamy
 
 
 def api(path, **params):
@@ -49,7 +50,17 @@ def czekaj(cid, token, plik, prob=60, co=5):
     raise RuntimeError("Instagram nie przetworzył pliku na czas: " + plik)
 
 
-def post(konto, typ, plik):
+def kontener(ig, token, collab, **params):
+    """Tworzy post; gdy zaproszenie współautora się nie uda, publikuje bez niego."""
+    if collab:
+        try:
+            return api(f"/{ig}/media", collaborators=json.dumps([collab]), access_token=token, **params)["id"]
+        except RuntimeError as e:
+            print("UWAGA: bez współautora", collab, e)
+    return api(f"/{ig}/media", access_token=token, **params)["id"]
+
+
+def post(konto, typ, plik, collab=""):
     """Reels (plik .mp4) albo karuzela (folder posty/<plik>/1.jpg, 2.jpg…); opis z posty/<data>-<typ>.txt lub <plik>.txt."""
     ig, token = KONTA[konto]
     if not ig or not token:
@@ -59,9 +70,12 @@ def post(konto, typ, plik):
         opis_plik = os.path.join("posty", plik[:10] + "-" + typ + ".txt")
     opis = open(opis_plik, encoding="utf-8").read().strip()
     if typ == "reels":
-        cid = api(f"/{ig}/media", media_type="REELS", video_url=RAWP + urllib.parse.quote(plik),
-                  caption=opis, share_to_feed="true", access_token=token)["id"]
+        cid = kontener(ig, token, collab, media_type="REELS", video_url=RAWP + urllib.parse.quote(plik),
+                       caption=opis, share_to_feed="true")
         czekaj(cid, token, plik)
+    elif typ == "grafika":  # jedno zdjęcie: posty/<plik>/1.jpg
+        cid = kontener(ig, token, collab, image_url=RAWP + urllib.parse.quote(f"{plik}/1.jpg"), caption=opis)
+        czekaj(cid, token, plik, prob=20, co=3)
     elif typ == "karuzela":
         zdj = sorted((f for f in os.listdir(os.path.join("posty", plik)) if f.lower().endswith(".jpg")),
                      key=lambda f: int(os.path.splitext(f)[0]))
@@ -71,8 +85,7 @@ def post(konto, typ, plik):
                     is_carousel_item="true", access_token=token)["id"]
             czekaj(c, token, z, prob=20, co=3)
             dzieci.append(c)
-        cid = api(f"/{ig}/media", media_type="CAROUSEL", children=",".join(dzieci),
-                  caption=opis, access_token=token)["id"]
+        cid = kontener(ig, token, collab, media_type="CAROUSEL", children=",".join(dzieci), caption=opis)
         czekaj(cid, token, plik, prob=20, co=3)
     else:
         raise RuntimeError("nieznany typ " + typ)
@@ -87,6 +100,7 @@ def opis_fb(opis):
     tagi = [l for l in linie if l.startswith("#")]
     tekst = "\n".join(l for l in linie if not l.startswith("#")).strip()
     tekst = tekst.replace("Demo 1 klik – link w bio.", "Demo 1 klik: https://bukomat.com/demo/")
+    tekst = tekst.replace("Link w bio.", "https://bukomat.com")
     if tagi:
         tekst += "\n\n" + " ".join(tagi[0].split()[:4])
     return tekst
@@ -138,7 +152,24 @@ def publikuj(konto, plik):
     return api(f"/{ig}/media_publish", creation_id=cid, access_token=token)["id"]
 
 
+def zaczekaj():
+    """Śpi do najbliższego wpisu, jeśli wypada w ciągu CZEKAJ."""
+    teraz, nast = datetime.now(ZoneInfo("Europe/Warsaw")), []
+    for plik in ("harmonogram.csv", "posty.csv"):
+        if os.path.exists(plik):
+            with open(plik, encoding="utf-8") as f:
+                for w in csv.DictReader(f, delimiter=";"):
+                    k = datetime.strptime(w["data"] + " " + w["godzina"], "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/Warsaw"))
+                    if teraz < k <= teraz + CZEKAJ:
+                        nast.append(k)
+    if nast:
+        print("Czekam do", min(nast), flush=True)
+        time.sleep((min(nast) - teraz).total_seconds() + 5)
+
+
 def main():
+    if not SPRAWDZ:
+        zaczekaj()
     teraz = datetime.now(ZoneInfo("Europe/Warsaw"))
     zrobione = set(open(LOG, encoding="utf-8").read().split()) if os.path.exists(LOG) else set()
     bledy = 0
@@ -175,7 +206,7 @@ def main():
                         if konto.startswith("fb-"):
                             pid = post_fb(konto[3:], w["typ"], w["plik"])
                         else:
-                            pid = post(konto, w["typ"], w["plik"])
+                            pid = post(konto, w["typ"], w["plik"], w.get("collab") or "")
                         print("OK", klucz, pid)
                         if not SPRAWDZ:
                             with open(LOG, "a", encoding="utf-8") as lg:
