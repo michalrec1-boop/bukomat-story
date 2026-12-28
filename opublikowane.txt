@@ -8,3 +8,6 @@ POST_2026-12-18_18:00_2026-12-18-karuzela_fb-bukomat
 2026-12-20_09:05_2026-12-20-zab-3-plik.png_bukomat
 POST_2026-12-20_18:00_2026-12-20-karuzela_bukomat
 POST_2026-12-20_18:00_2026-12-20-karuzela_fb-bukomat
+2026-12-28_09:00_2026-12-28-kampania.png_bukomat
+POST_2026-12-28_09:00_2026-12-28-28-12-ten-rok.mp4_bukomat
+POST_2026-12-28_09:00_2026-12-28-28-12-ten-rok.mp4_fb-bukomat
