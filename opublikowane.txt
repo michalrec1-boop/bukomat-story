@@ -20,3 +20,6 @@ POST_2026-12-30_09:00_2026-12-30-30-12-piec-etapow.mp4_fb-bukomat
 2026-12-31_09:00_2026-12-31-kampania.png_bukomat
 POST_2026-12-31_09:00_2026-12-31-31-12-toast_bukomat
 POST_2026-12-31_09:00_2026-12-31-31-12-toast_fb-bukomat
+2027-01-01_09:00_2027-01-01-kampania.png_bukomat
+POST_2027-01-01_09:00_2027-01-01-01-01-bingo_bukomat
+POST_2027-01-01_09:00_2027-01-01-01-01-bingo_fb-bukomat
