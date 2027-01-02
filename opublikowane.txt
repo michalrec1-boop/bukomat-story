@@ -23,3 +23,6 @@ POST_2026-12-31_09:00_2026-12-31-31-12-toast_fb-bukomat
 2027-01-01_09:00_2027-01-01-kampania.png_bukomat
 POST_2027-01-01_09:00_2027-01-01-01-01-bingo_bukomat
 POST_2027-01-01_09:00_2027-01-01-01-01-bingo_fb-bukomat
+2027-01-02_09:00_2027-01-02-kampania.png_bukomat
+POST_2027-01-02_09:00_2027-01-02-02-01-slownik.mp4_bukomat
+POST_2027-01-02_09:00_2027-01-02-02-01-slownik.mp4_fb-bukomat
